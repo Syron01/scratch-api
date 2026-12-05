@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scratch API Reference</title>
+<style>
+  body { font-family: Georgia, "Times New Roman", serif; color: #000; max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; font-size: 15px; line-height: 1.5; }
+  h1 { font-size: 22px; border-bottom: 2px solid #000; padding-bottom: 4px; }
+  h2 { font-size: 17px; margin-top: 36px; border-bottom: 1px solid #999; padding-bottom: 2px; }
+  p { margin: 6px 0; }
+  a { color: #000; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 13.5px; }
+  th, td { border: 1px solid #999; padding: 4px 8px; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  code, pre { font-family: "Courier New", monospace; font-size: 13px; }
+  pre { background: #f4f4f4; border: 1px solid #ccc; padding: 8px 10px; overflow-x: auto; margin: 6px 0; }
+  .toc { columns: 2; font-size: 14px; }
+  .m { font-family: "Courier New", monospace; font-weight: bold; white-space: nowrap; }
+  .auth { font-size: 12px; }
+  .note { border: 1px solid #999; padding: 8px 10px; margin: 10px 0; background: #fafafa; font-size: 14px; }
+  .lang { position: fixed; top: 10px; right: 14px; font-size: 13px; font-family: "Courier New", monospace; background: #fff; border: 1px solid #999; z-index: 9; }
+  .lang button { border: none; background: none; padding: 5px 10px; cursor: pointer; font: inherit; }
+  .lang button.on { background: #000; color: #fff; }
+  html[lang="tr"] .en { display: none; }
+  html[lang="en"] .tr { display: none; }
+</style>
+</head>
+<body>
+
+<div class="lang"><button id="btn-en" class="on" onclick="setLang('en')">EN</button><button id="btn-tr" onclick="setLang('tr')">TR</button></div>
+<script>
+function setLang(l) {
+  document.documentElement.lang = l;
+  document.getElementById('btn-en').className = l === 'en' ? 'on' : '';
+  document.getElementById('btn-tr').className = l === 'tr' ? 'on' : '';
+  try { localStorage.setItem('docs-lang', l); } catch (e) {}
+}
+try { var s = localStorage.getItem('docs-lang'); if (s) setLang(s); } catch (e) {}
+</script>
+
+<h1>Scratch API <span class="en">Reference</span><span class="tr">Referansı</span></h1>
+<p><span class="en">Unofficial REST proxy for scratch.mit.edu. Base URL for all endpoints: <code>/api</code>. A machine-readable endpoint catalog is also available at <code>GET /api/utils/endpoints</code>.</span><span class="tr">scratch.mit.edu için resmi olmayan REST proxy. Tüm endpoint'lerin kökü: <code>/api</code>. Makine okunabilir endpoint kataloğu ayrıca <code>GET /api/utils/endpoints</code> adresinde.</span></p>
+
+<div class="toc en">
+<p><a href="#quickstart">1. Quick start</a><br>
+<a href="#auth">2. Authentication</a><br>
+<a href="#users">3. Users</a><br>
+<a href="#projects">4. Projects</a><br>
+<a href="#studios">5. Studios</a><br>
+<a href="#cloud">6. Cloud data</a><br>
+<a href="#forums">7. Forums</a><br>
+<a href="#messages">8. Messages / account data</a><br>
+<a href="#batch">9. Batch fetching</a><br>
+<a href="#unofficial">10. Unofficial APIs</a><br>
+<a href="#cdn">11. Assets / CDN</a><br>
+<a href="#misc">12. Miscellaneous</a><br>
+<a href="#accounts">13. Accounts / utils</a><br>
+<a href="#performance">14. Performance / rate limits</a><br>
+<a href="#errors">15. Error format</a></p>
+</div>
+<div class="toc tr">
+<p><a href="#quickstart">1. Hızlı başlangıç</a><br>
+<a href="#auth">2. Kimlik doğrulama</a><br>
+<a href="#users">3. Kullanıcılar</a><br>
+<a href="#projects">4. Projeler</a><br>
+<a href="#studios">5. Stüdyolar</a><br>
+<a href="#cloud">6. Bulut verisi</a><br>
+<a href="#forums">7. Forumlar</a><br>
+<a href="#messages">8. Mesajlar / hesap verisi</a><br>
+<a href="#batch">9. Toplu veri çekme</a><br>
+<a href="#unofficial">10. Gayriresmi API'ler</a><br>
+<a href="#cdn">11. Varlıklar / CDN</a><br>
+<a href="#misc">12. Çeşitli</a><br>
+<a href="#accounts">13. Hesaplar / araçlar</a><br>
+<a href="#performance">14. Performans / hız limitleri</a><br>
+<a href="#errors">15. Hata formatı</a></p>
+</div>
+
+<div class="note">
+<span class="en"><b>Authentication.</b> Endpoints marked <span class="auth">[auth]</span> require the header
+<code>x-api-token</code> returned by <code>POST /api/auth/login</code>.
+Tokens expire after 12 hours. Rate limits: login 5 req/min per IP, authenticated endpoints 240 req/min per token, public endpoints 120 req/min per IP.</span>
+<span class="tr"><b>Kimlik doğrulama.</b> <span class="auth">[auth]</span> işaretli endpoint'ler, <code>POST /api/auth/login</code> ile alınan
+<code>x-api-token</code> header'ını gerektirir.
+Token'lar 12 saat sonra geçersiz olur. Hız limitleri: login IP başına 5 istek/dk, korumalı endpoint'ler token başına 240 istek/dk, herkese açık endpoint'ler IP başına 120 istek/dk.</span>
+</div>
+
+<h2 id="quickstart">1. <span class="en">Quick start</span><span class="tr">Hızlı başlangıç</span></h2>
+<pre>cargo run --release          # port 8080 (PORT ortam değişkeni ile değişir)</pre>
+<pre>curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"kullanici","sifre":"sifre"}'
+# => {"api_token":"...","username":"...","user_id":123,"scratch_token":"..."}</pre>
+<pre>curl http://localhost:8080/api/me -H "x-api-token: API_TOKENINIZ"</pre>
+
+<h2 id="auth">2. <span class="en">Authentication</span><span class="tr">Kimlik doğrulama</span></h2>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Auth</span><span class="tr">Kimlik</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">POST</td><td>/api/auth/login</td><td></td><td><span class="en">Scratch credentials in body <code>{"username","password"}</code>. Returns <code>{"api_token","username","user_id","scratch_token"}</code>.</span><span class="tr">Body'de Scratch bilgileri: <code>{"username","password"}</code>. Döndürür: <code>{"api_token","username","user_id","scratch_token"}</code>.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/auth/logout</td><td class="auth">[auth]</td><td><span class="en">Invalidate the token.</span><span class="tr">Token'ı geçersiz kılar.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/auth/session</td><td class="auth">[auth]</td><td><span class="en">Token validity + session age.</span><span class="tr">Token geçerliliği + oturum yaşı.</span></td></tr>
+</table>
+
+<h2 id="users">3. <span class="en">Users</span><span class="tr">Kullanıcılar</span></h2>
+<p><span class="en">Listing endpoints accept query parameters <code>offset</code> and <code>limit</code>.</span><span class="tr">Listeleme endpoint'leri <code>offset</code> ve <code>limit</code> sorgu parametrelerini kabul eder.</span></p>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Auth</span><span class="tr">Kimlik</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">GET</td><td>/api/users/{user}</td><td></td><td><span class="en">Profile.</span><span class="tr">Profil bilgisi.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/users/{user}/messages</td><td class="auth">[auth]</td><td><span class="en">Inbox; path user must match token owner.</span><span class="tr">Gelen kutusu; yoldaki kullanıcı token sahibiyle aynı olmalı.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/users/{user}/messages/count</td><td></td><td><span class="en">Unread message count.</span><span class="tr">Okunmamış mesaj sayısı.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/users/{user}/projects</td><td></td><td><span class="en">Shared projects.</span><span class="tr">Paylaşılmış projeler.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/users/{user}/favorites</td><td></td><td><span class="en">Favorites.</span><span class="tr">Favoriler.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/users/{user}/followers</td><td></td><td><span class="en">Followers.</span><span class="tr">Takipçiler.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/users/{user}/following</td><td></td><td><span class="en">Following.</span><span class="tr">Takip edilenler.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/users/{user}/curating</td><td></td><td><span class="en">Studios curated.</span><span class="tr">Küratörlüğü yapılan stüdyolar.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/users/{user}/activity</td><td></td><td><span class="en">Recent activity feed.</span><span class="tr">Son aktiviteler.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/users/{user}/follow</td><td class="auth">[auth]</td><td><span class="en">Follow user.</span><span class="tr">Kullanıcıyı takip et.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/users/{user}/unfollow</td><td class="auth">[auth]</td><td><span class="en">Unfollow user.</span><span class="tr">Takibi bırak.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/users/{user}/isfollowing/{other}</td><td></td><td><span class="en">Follow check; first page of followings only.</span><span class="tr">Takip kontrolü; yalnızca takip listesinin ilk sayfası taranır.</span></td></tr>
+</table>
+
+<h2 id="projects">4. <span class="en">Projects</span><span class="tr">Projeler</span></h2>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Auth</span><span class="tr">Kimlik</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">GET</td><td>/api/projects/{id}</td><td></td><td><span class="en">Metadata.</span><span class="tr">Proje meta verisi.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/projects/{id}/remixes</td><td></td><td><span class="en">Remixes.</span><span class="tr">Remiksler.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/projects/{id}/studios</td><td></td><td><span class="en">Studios containing it.</span><span class="tr">Projeyi içeren stüdyolar.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/projects/{id}/comments</td><td></td><td><span class="en">Top-level comments.</span><span class="tr">Ana yorumlar.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/projects/{id}/comment-replies/{cid}</td><td></td><td><span class="en">Replies to comment.</span><span class="tr">Yoruma verilen yanıtlar.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/projects/{id}/visibility</td><td></td><td><span class="en">Visibility info.</span><span class="tr">Görünürlük bilgisi.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/projects/search?q=</td><td></td><td><span class="en">Search. Params: <code>q,mode,limit,offset</code>.</span><span class="tr">Arama. Parametreler: <code>q,mode,limit,offset</code>.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/projects/explore?mode=&amp;q=</td><td></td><td><span class="en">Explore feeds (trending, popular…).</span><span class="tr">Keşfet akışları (trending, popular…).</span></td></tr>
+<tr><td class="m">GET</td><td>/api/project-json/{id}</td><td></td><td><span class="en">Raw project.json (sb3).</span><span class="tr">Ham project.json (sb3).</span></td></tr>
+<tr><td class="m">POST</td><td>/api/projects/{id}/love</td><td class="auth">[auth]</td><td><span class="en">Love.</span><span class="tr">Beğen (love).</span></td></tr>
+<tr><td class="m">POST</td><td>/api/projects/{id}/unlove</td><td class="auth">[auth]</td><td><span class="en">Remove love.</span><span class="tr">Beğeniyi geri al.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/projects/{id}/favorite</td><td class="auth">[auth]</td><td><span class="en">Favorite.</span><span class="tr">Favorilere ekle.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/projects/{id}/unfavorite</td><td class="auth">[auth]</td><td><span class="en">Unfavorite.</span><span class="tr">Favorilerden çıkar.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/projects/{id}/comment</td><td class="auth">[auth]</td><td><span class="en">Comment. Body <code>{"content","parent_id"?,"commentee_id"?}</code>.</span><span class="tr">Yorum yap. Body <code>{"content","parent_id"?,"commentee_id"?}</code>.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/projects/{id}/comment/{cid}/delete</td><td class="auth">[auth]</td><td><span class="en">Delete comment (owner only upstream).</span><span class="tr">Yorumu sil (upstream'de yalnızca sahibi).</span></td></tr>
+<tr><td class="m">POST</td><td>/api/projects/{id}/report</td><td class="auth">[auth]</td><td><span class="en">Report. Body passthrough.</span><span class="tr">Raporla. Body olduğu gibi iletilir.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/projects/{id}/share</td><td class="auth">[auth]</td><td><span class="en">Share.</span><span class="tr">Paylaş.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/projects/{id}/unshare</td><td class="auth">[auth]</td><td><span class="en">Unshare.</span><span class="tr">Paylaşımı kaldır.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/projects/{id}/view</td><td class="auth">[auth]</td><td><span class="en">Record a view.</span><span class="tr">Görüntülenme kaydet.</span></td></tr>
+<tr><td class="m">PUT</td><td>/api/projects/{id}</td><td class="auth">[auth]</td><td><span class="en">Partial update: <code>title,description,instructions,visibility,comments_allowed</code>.</span><span class="tr">Kısmi güncelleme: <code>title,description,instructions,visibility,comments_allowed</code>.</span></td></tr>
+</table>
+
+<h2 id="studios">5. <span class="en">Studios</span><span class="tr">Stüdyolar</span></h2>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Auth</span><span class="tr">Kimlik</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">GET</td><td>/api/studios/{id}</td><td></td><td><span class="en">Metadata.</span><span class="tr">Stüdyo meta verisi.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/studios/{id}/projects</td><td></td><td><span class="en">Projects.</span><span class="tr">Projeler.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/studios/{id}/comments</td><td></td><td><span class="en">Comments.</span><span class="tr">Yorumlar.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/studios/{id}/comment-replies/{cid}</td><td></td><td><span class="en">Replies.</span><span class="tr">Yanıtlar.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/studios/{id}/managers</td><td></td><td><span class="en">Managers.</span><span class="tr">Yöneticiler.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/studios/{id}/curators</td><td></td><td><span class="en">Curators.</span><span class="tr">Küratörler.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/studios/{id}/activity</td><td></td><td><span class="en">Activity.</span><span class="tr">Aktivite.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/studios/search?q=</td><td></td><td><span class="en">Search.</span><span class="tr">Arama.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/studios/create</td><td class="auth">[auth]</td><td><span class="en">Create. Body <code>{"title","description"?}</code>.</span><span class="tr">Oluştur. Body <code>{"title","description"?}</code>.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/studios/{id}/comment</td><td class="auth">[auth]</td><td><span class="en">Comment.</span><span class="tr">Yorum yap.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/studios/{id}/add-project/{pid}</td><td class="auth">[auth]</td><td><span class="en">Add project.</span><span class="tr">Proje ekle.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/studios/{id}/remove-project/{pid}</td><td class="auth">[auth]</td><td><span class="en">Remove project.</span><span class="tr">Proje çıkar.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/studios/{id}/invite/{user}</td><td class="auth">[auth]</td><td><span class="en">Invite curator.</span><span class="tr">Küratör davet et.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/studios/{id}/accept-invite</td><td class="auth">[auth]</td><td><span class="en">Accept invite.</span><span class="tr">Daveti kabul et.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/studios/{id}/promote/{user}</td><td class="auth">[auth]</td><td><span class="en">Promote to manager.</span><span class="tr">Yöneticiliğe yükselt.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/studios/{id}/remove-curator/{user}</td><td class="auth">[auth]</td><td><span class="en">Remove curator.</span><span class="tr">Küratörü çıkar.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/studios/{id}/open-comments</td><td class="auth">[auth]</td><td><span class="en">Open comments.</span><span class="tr">Yorumları aç.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/studios/{id}/close-comments</td><td class="auth">[auth]</td><td><span class="en">Close comments.</span><span class="tr">Yorumları kapat.</span></td></tr>
+</table>
+
+<h2 id="cloud">6. <span class="en">Cloud data</span><span class="tr">Bulut verisi</span></h2>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Auth</span><span class="tr">Kimlik</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">GET</td><td>/api/cloud/{id}/logs</td><td></td><td><span class="en">Cloud variable event log.</span><span class="tr">Bulut değişkeni olay kaydı.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/cloud/{id}/stats</td><td></td><td><span class="en">Aggregated stats over the last 100 events.</span><span class="tr">Son 100 olay üzerinden toplu istatistik.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/cloud/{id}/logs-auth</td><td class="auth">[auth]</td><td><span class="en">Logs with credentials (some projects require it).</span><span class="tr">Kimlikli log erişimi (bazı projeler gerektirir).</span></td></tr>
+<tr><td class="m">GET</td><td>/api/cloud/ws-info</td><td></td><td><span class="en">WebSocket handshake/frame format documentation.</span><span class="tr">WebSocket el sıkışma/çerçeve formatı dokümantasyonu.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/cloud/set</td><td></td><td><span class="en">Not implementable over REST; returns 400 with explanation. Cloud writes are websocket-only.</span><span class="tr">REST ile mümkün değil - açıklamayla birlikte 400 döner. Bulut yazma yalnızca websocket üzerinden yapılır.</span></td></tr>
+</table>
+
+<h2 id="forums">7. <span class="en">Forums</span><span class="tr">Forumlar</span></h2>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Auth</span><span class="tr">Kimlik</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">GET</td><td>/api/forums/categories</td><td></td><td><span class="en">Category list (static).</span><span class="tr">Kategori listesi (statik).</span></td></tr>
+<tr><td class="m">GET</td><td>/api/forums/topics/{id}/posts?page=</td><td></td><td><span class="en">Posts in topic.</span><span class="tr">Konudaki gönderiler.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/forums/forums/{id}/topics?page=</td><td></td><td><span class="en">Topics in forum.</span><span class="tr">Forumdaki konular.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/forums/posts/{id}/source</td><td></td><td><span class="en">BBCode source of a post.</span><span class="tr">Gönderinin BBCode kaynağı.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/forums/ocular/{user}</td><td></td><td><span class="en">Ocular forum profile/status.</span><span class="tr">Ocular forum profili/durumu.</span></td></tr>
+</table>
+
+<h2 id="messages">8. <span class="en">Messages / account data</span><span class="tr">Mesajlar / hesap verisi</span></h2>
+<p><span class="en">All endpoints in this section require <span class="auth">[auth]</span> and operate on the token owner's account.</span><span class="tr">Bu bölümdeki tüm endpoint'ler <span class="auth">[auth]</span> gerektirir ve token sahibinin hesabında çalışır.</span></p>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">GET</td><td>/api/messages</td><td><span class="en">Inbox. Params <code>offset,limit</code>.</span><span class="tr">Gelen kutusu. Parametreler <code>offset,limit</code>.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/messages/count</td><td><span class="en">Unread count.</span><span class="tr">Okunmamış sayısı.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/messages/admin</td><td><span class="en">Admin messages.</span><span class="tr">Yönetici mesajları.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/messages/all</td><td><span class="en">Aggregate: messages + count + profile in one request (parallel upstream).</span><span class="tr">Toplu: mesajlar + sayı + profil tek istekte (paralel upstream).</span></td></tr>
+<tr><td class="m">GET</td><td>/api/messages/filter?kind=</td><td><span class="en">Inbox filtered by type substring: <code>followuser</code>, <code>loveproject</code>, <code>commentproject</code>, <code>commentprofile</code>, <code>commentstudio</code>, <code>studioactivity</code>, <code>remixproject</code>, <code>curatorinvite</code>, <code>forumpost</code>, <code>addprojecttostudio</code>.</span><span class="tr">Türe göre filtrelenmiş gelen kutusu: <code>followuser</code>, <code>loveproject</code>, <code>commentproject</code>, <code>commentprofile</code>, <code>commentstudio</code>, <code>studioactivity</code>, <code>remixproject</code>, <code>curatorinvite</code>, <code>forumpost</code>, <code>addprojecttostudio</code>.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/me</td><td><span class="en">Own profile.</span><span class="tr">Kendi profili.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/me/projects/unshared</td><td><span class="en">All projects incl. unshared (site session).</span><span class="tr">Paylaşılmamışlar dahil tüm projeler (site oturumu).</span></td></tr>
+<tr><td class="m">GET</td><td>/api/me/backpack</td><td><span class="en">Backpack contents.</span><span class="tr">Sırt çantası içeriği.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/me/classrooms</td><td><span class="en">Classrooms.</span><span class="tr">Sınıflar.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/me/studios</td><td><span class="en">Owned/member studios.</span><span class="tr">Sahip olunan / üye olunan stüdyolar.</span></td></tr>
+</table>
+
+<h2 id="batch">9. <span class="en">Batch fetching</span><span class="tr">Toplu veri çekme</span></h2>
+<p><span class="en">Mass-fetch resources. Max 50 items per call, 8 concurrent upstream fetches, all flowing through cache + coalescing + egress limits. Loop client-side for thousands of items; repeated items across calls are served from cache.</span><span class="tr">Toplu kaynak çekme. İstek başına en fazla 50 öğe, 8 eşzamanlı upstream fetch - hepsi cache + birleştirme + egress limitlerinden geçer. Binlerce öğe için istemci tarafında döngü kurun; tekrarlanan öğeler cache'ten gelir.</span></p>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">POST</td><td>/api/batch</td><td><span class="en">Generic. Body <code>{"paths":["/projects/104","/users/griffpatch"]}</code>, paths relative to api.scratch.mit.edu. Returns <code>{"results":[{"ok":true,"data":…},…],"count":n}</code>.</span><span class="tr">Genel. Body <code>{"paths":["/projects/104","/users/griffpatch"]}</code>; yollar api.scratch.mit.edu'ya göreli. Döndürür <code>{"results":[{"ok":true,"data":…},…],"count":n}</code>.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/batch/projects</td><td><span class="en">Body <code>{"ids":[104,105,…]}</code>.</span><span class="tr">Body <code>{"ids":[104,105,…]}</code>.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/batch/users</td><td><span class="en">Body <code>{"usernames":["griffpatch",…]}</code>.</span><span class="tr">Body <code>{"usernames":["griffpatch",…]}</code>.</span></td></tr>
+</table>
+<pre>curl -X POST http://localhost:8080/api/batch/projects \
+  -H "Content-Type: application/json" \
+  -d '{"ids":[104,10128407,60917032]}'</pre>
+
+<h2 id="unofficial">10. <span class="en">Unofficial APIs</span><span class="tr">Gayriresmi API'ler</span></h2>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">GET</td><td>/api/unofficial/scratchdb/user/{user}</td><td><span class="en">ScratchDB user info.</span><span class="tr">ScratchDB kullanıcı bilgisi.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/unofficial/scratchdb/user/{user}/graph/followers</td><td><span class="en">ScratchDB follower graph.</span><span class="tr">ScratchDB takipçi grafiği.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/unofficial/scratchdb/forum/user/{user}</td><td><span class="en">ScratchDB forum user info.</span><span class="tr">ScratchDB forum kullanıcı bilgisi.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/unofficial/scratchdb/forum/user/{user}/graph/posts</td><td><span class="en">ScratchDB post graph.</span><span class="tr">ScratchDB gönderi grafiği.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/unofficial/scratchdb/forum/topic/{id}</td><td><span class="en">ScratchDB topic info.</span><span class="tr">ScratchDB konu bilgisi.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/unofficial/ocular/user/{user}</td><td><span class="en">Ocular user (status etc.).</span><span class="tr">Ocular kullanıcısı (durum vb.).</span></td></tr>
+<tr><td class="m">GET</td><td>/api/unofficial/aviate/user/{user}</td><td><span class="en">Aviate user.</span><span class="tr">Aviate kullanıcısı.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/unofficial/search/users?q=</td><td><span class="en">User search.</span><span class="tr">Kullanıcı arama.</span></td></tr>
+</table>
+
+<h2 id="cdn">11. <span class="en">Assets / CDN</span><span class="tr">Varlıklar / CDN</span></h2>
+<p><span class="en">Binary endpoints return raw bytes with appropriate content types.</span><span class="tr">Binary endpoint'ler uygun content-type ile ham bayt döndürür.</span></p>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">GET</td><td>/api/cdn/projects/{id}</td><td><span class="en">Project binary JSON (resolved via project_token).</span><span class="tr">Proje binary JSON'u (project_token ile çözülür).</span></td></tr>
+<tr><td class="m">GET</td><td>/api/cdn/assets/{md5ext}</td><td><span class="en">Costume/sound asset, e.g. <code>abc123….svg</code>.</span><span class="tr">Kostüm/ses dosyası, örn. <code>abc123….svg</code>.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/cdn/thumbnails/{id}</td><td><span class="en">Project thumbnail 480x360 PNG.</span><span class="tr">Proje küçük resmi 480x360 PNG.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/cdn/avatars/{uid}</td><td><span class="en">User avatar 90x90 PNG (numeric user id).</span><span class="tr">Kullanıcı avatarı 90x90 PNG (sayısal kullanıcı id).</span></td></tr>
+<tr><td class="m">GET</td><td>/api/cdn/studio-thumbnails/{id}</td><td><span class="en">Studio thumbnail.</span><span class="tr">Stüdyo küçük resmi.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/extensions/list</td><td><span class="en">Official Scratch extension slugs (static).</span><span class="tr">Resmi Scratch uzantı adları (statik).</span></td></tr>
+</table>
+
+<h2 id="misc">12. <span class="en">Miscellaneous</span><span class="tr">Çeşitli</span></h2>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">GET</td><td>/api/news</td><td><span class="en">Scratch news.</span><span class="tr">Scratch haberleri.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/frontpage/featured-projects</td><td><span class="en">Frontpage featured rows.</span><span class="tr">Ana sayfa öne çıkanları.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/stats/daily</td><td><span class="en">Daily site statistics.</span><span class="tr">Günlük site istatistikleri.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/translate?text=&amp;to=</td><td><span class="en">Translate; optional <code>from</code>.</span><span class="tr">Çeviri; isteğe bağlı <code>from</code>.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/healthy</td><td><span class="en">Upstream health.</span><span class="tr">Upstream sağlık durumu.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/check-username/{name}</td><td><span class="en">Username availability.</span><span class="tr">Kullanıcı adı müsaitliği.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/avatar/{user}</td><td><span class="en">Avatar image URLs from profile.</span><span class="tr">Profilden avatar URL'leri.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/project-thumbnail/{id}</td><td><span class="en">Thumbnail URLs from project metadata.</span><span class="tr">Proje meta verisinden küçük resim URL'leri.</span></td></tr>
+</table>
+
+<h2 id="accounts">13. <span class="en">Accounts / utils</span><span class="tr">Hesaplar / araçlar</span></h2>
+<table>
+<tr><th><span class="en">Method</span><span class="tr">Metot</span></th><th><span class="en">Path</span><span class="tr">Yol</span></th><th><span class="en">Auth</span><span class="tr">Kimlik</span></th><th><span class="en">Description</span><span class="tr">Açıklama</span></th></tr>
+<tr><td class="m">POST</td><td>/api/accounts/change-password</td><td class="auth">[auth]</td><td><span class="en">Body <code>{"old_password","new_password"}</code>.</span><span class="tr">Body <code>{"old_password","new_password"}</code>.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/accounts/session</td><td class="auth">[auth]</td><td><span class="en">Upstream session object.</span><span class="tr">Upstream oturum nesnesi.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/utils/user-agent</td><td></td><td><span class="en">Echo request user agent.</span><span class="tr">İstek user-agent'ını yansıtır.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/utils/ping</td><td></td><td><code>{"ok":true,"ts":…}</code></td></tr>
+<tr><td class="m">GET</td><td>/api/utils/version</td><td></td><td><span class="en">Server version.</span><span class="tr">Sunucu sürümü.</span></td></tr>
+<tr><td class="m">POST</td><td>/api/utils/validate-username</td><td></td><td><span class="en">Local username syntax validation.</span><span class="tr">Yerel kullanıcı adı sözdizimi doğrulaması.</span></td></tr>
+<tr><td class="m">GET</td><td>/api/utils/endpoints</td><td></td><td><span class="en">Machine-readable endpoint catalog.</span><span class="tr">Makine okunabilir endpoint kataloğu.</span></td></tr>
+</table>
+
+<h2 id="performance">14. <span class="en">Performance / rate limits</span><span class="tr">Performans / hız limitleri</span></h2>
+<p><span class="en">Three layers sit between clients and scratch.mit.edu:</span><span class="tr">İstemciler ile scratch.mit.edu arasında üç katman bulunur:</span></p>
+<table>
+<tr><th><span class="en">Layer</span><span class="tr">Katman</span></th><th><span class="en">Behavior</span><span class="tr">Davranış</span></th></tr>
+<tr><td><span class="en">TTL cache</span><span class="tr">TTL önbellek</span></td><td><span class="en">Profiles 5 min, project metadata 2 min, comments/messages 15 s, search 60 s. Cache hits never touch upstream (measured warm latency &lt;1 ms).</span><span class="tr">Profiller 5 dk, proje meta verisi 2 dk, yorum/mesaj 15 sn, arama 60 sn. Cache isabetleri upstream'e hiç uğramaz (ölçülen warm gecikme &lt;1 ms).</span></td></tr>
+<tr><td><span class="en">Request coalescing</span><span class="tr">İstek birleştirme</span></td><td><span class="en">Concurrent requests for the same URL collapse into a single upstream fetch.</span><span class="tr">Aynı URL'ye gelen eşzamanlı istekler tek upstream fetch'te birleşir.</span></td></tr>
+<tr><td><span class="en">Egress token bucket</span><span class="tr">Egress token bucket</span></td><td><span class="en">Global upstream rate caps per host class (api.scratch.mit.edu ≈8 r/s, site-api ≈3 r/s, CDN ≈15 r/s, third parties ≈1.5 r/s). Excess requests queue rather than fail.</span><span class="tr">Host sınıfına göre global upstream hız sınırları (api.scratch.mit.edu ≈8 istek/sn, site-api ≈3 istek/sn, CDN ≈15 istek/sn, üçüncü partiler ≈1.5 istek/sn). Fazla istekler hata vermek yerine kuyruklenir.</span></td></tr>
+</table>
+<p><span class="en">Client-visible limits: 120 req/min per IP on public routes, 240 req/min per token on authenticated routes, 5 logins/min per IP.</span><span class="tr">İstemciye görünen limitler: açık rotalarda IP başına 120 istek/dk, korumalı rotalarda token başına 240 istek/dk, IP başına 5 login/dk.</span></p>
+
+<h2 id="errors">15. <span class="en">Error format</span><span class="tr">Hata formatı</span></h2>
+<pre>{"error": "unauthorized", "code": 401}</pre>
+<table>
+<tr><th><span class="en">Status</span><span class="tr">Durum</span></th><th><span class="en">Meaning</span><span class="tr">Anlam</span></th></tr>
+<tr><td>400</td><td><span class="en">Invalid parameters or body</span><span class="tr">Geçersiz parametre veya body</span></td></tr>
+<tr><td>401</td><td><span class="en">Missing/invalid token, or upstream rejected credentials</span><span class="tr">Token eksik/geçersiz veya upstream kimliği reddetti</span></td></tr>
+<tr><td>404</td><td><span class="en">Resource not found upstream</span><span class="tr">Kaynak upstream'de bulunamadı</span></td></tr>
+<tr><td>429</td><td><span class="en">Rate limited</span><span class="tr">Hız limitine takıldı</span></td></tr>
+<tr><td>502</td><td><span class="en">Upstream scratch.mit.edu error or unreachable</span><span class="tr">Upstream scratch.mit.edu hatası veya erişilemez</span></td></tr>
+</table>
+
+</body>
+</html>
