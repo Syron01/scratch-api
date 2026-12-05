@@ -141,7 +141,7 @@ pub struct AppState {
 impl AppState {
     pub fn new() -> Self {
         let http = reqwest::Client::builder()
-            .user_agent("scratch-api/0.1 (+https://localhost)")
+            .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
             .gzip(true)
             .pool_max_idle_per_host(64)
             .pool_idle_timeout(Duration::from_secs(90))

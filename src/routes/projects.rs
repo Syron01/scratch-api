@@ -49,6 +49,43 @@ pub fn router() -> Router<Arc<AppState>> {
         .route("/projects/{id}/unshare", post(unshare))
         .route("/projects/{id}/view", post(view_project))
         .route("/projects/{id}", put(update_project))
+        .route("/projects/{id}/trash", post(trash_project))
+        .route("/projects/{id}/restore", post(restore_project))
+}
+
+// scratch "deletion" moves a project to trash by writing visibility=trshbyusr
+// through the site-api model endpoint.
+async fn trash_project(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(id): Path<i64>,
+) -> ApiResult<Json<serde_json::Value>> {
+    set_project_visibility(&state, &headers, id, "trshbyusr").await
+}
+
+async fn restore_project(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(id): Path<i64>,
+) -> ApiResult<Json<serde_json::Value>> {
+    set_project_visibility(&state, &headers, id, "visible").await
+}
+
+async fn set_project_visibility(
+    state: &Arc<AppState>,
+    headers: &HeaderMap,
+    id: i64,
+    visibility: &str,
+) -> ApiResult<Json<serde_json::Value>> {
+    let (_, auth) = auth_from_headers(state, headers)?;
+    let url = format!("{}/site-api/projects/all/{id}/", crate::client::SITE_BASE);
+    crate::routes::util::egress_wait(state, &url).await;
+    let body = json!({"visibility": visibility});
+    let v = state
+        .public
+        .put_json::<serde_json::Value>(&url, &body, Some(&auth))
+        .await?;
+    Ok(Json(v))
 }
 
 fn page_q(q: &PageQuery) -> String {

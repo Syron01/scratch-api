@@ -44,25 +44,19 @@ async fn login(
     // scratch returns 302 to /login_retry/ on failure; redirects must not be followed
     let login_client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
-        .user_agent("scratch-api/0.1 (+https://localhost)")
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
         .timeout(std::time::Duration::from_secs(15))
         .build()
         .map_err(|e| ApiError::Upstream(e.to_string()))?;
 
-    let resp = login_client
-        .post("https://scratch.mit.edu/login/")
-        .header("x-csrftoken", "a")
-        .header("cookie", "scratchcsrftoken=a")
-        .header("referer", "https://scratch.mit.edu")
-        .json(&body)
+    // step 1: fetch a real csrf token; scratch rejects logins that present a dummy one
+    let mut csrf = String::new();
+    let csrf_resp = login_client
+        .get("https://scratch.mit.edu/csrf_token/")
         .send()
         .await
         .map_err(|e| ApiError::Upstream(e.to_string()))?;
-
-    // cookies must be read before the body consumes the response
-    let mut csrf = String::new();
-    let mut session_id = String::new();
-    for value in resp.headers().get_all("set-cookie").iter() {
+    for value in csrf_resp.headers().get_all("set-cookie").iter() {
         if let Ok(s) = value.to_str() {
             if s.starts_with("scratchcsrftoken=") {
                 csrf = s
@@ -71,6 +65,40 @@ async fn login(
                     .next()
                     .unwrap_or("")
                     .to_string();
+            }
+        }
+    }
+    if csrf.is_empty() {
+        return Err(ApiError::Upstream("csrf_token fetch: no cookie".into()));
+    }
+
+    let resp = login_client
+        .post("https://scratch.mit.edu/login/")
+        .header("x-csrftoken", &csrf)
+        .header("cookie", format!("scratchcsrftoken={csrf}"))
+        .header("referer", "https://scratch.mit.edu/login/")
+        .header("origin", "https://scratch.mit.edu")
+        .header("accept", "application/json, text/plain, */*")
+        .header("x-requested-with", "XMLHttpRequest")
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| ApiError::Upstream(e.to_string()))?;
+
+    // cookies must be read before the body consumes the response
+    let mut session_id = String::new();
+    for value in resp.headers().get_all("set-cookie").iter() {
+        if let Ok(s) = value.to_str() {
+            if s.starts_with("scratchcsrftoken=") {
+                let v = s
+                    .trim_start_matches("scratchcsrftoken=")
+                    .split(';')
+                    .next()
+                    .unwrap_or("")
+                    .to_string();
+                if !v.is_empty() {
+                    csrf = v;
+                }
             }
             if s.starts_with("scratchsessionsid=") {
                 session_id = s
